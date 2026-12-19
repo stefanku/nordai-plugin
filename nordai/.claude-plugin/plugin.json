@@ -1,0 +1,14 @@
+{
+  "name": "nordai",
+  "displayName": "NordAI",
+  "version": "0.1.0",
+  "description": "Research EU and Dutch law with NordAI: legislation per provision, case law, guidance of supervisory authorities and pending proposals, each with its exact citation and legal status. Sources, not legal advice.",
+  "author": { "name": "NordAI", "url": "https://nordai.eu" },
+  "homepage": "https://nordai.eu",
+  "keywords": ["legal research", "legislation", "case law", "GDPR", "AVG", "AI Act", "NIS2", "Data Act", "EU law", "Dutch law", "citations", "privacy", "compliance"],
+  "icon": "./assets/icon.png",
+  "documentationUrl": "https://nordai.eu/en/help/",
+  "supportUrl": "https://nordai.eu/en/contact/",
+  "privacyPolicyUrl": "https://nordai.eu/en/privacy/",
+  "termsOfServiceUrl": "https://nordai.eu/en/terms/"
+}

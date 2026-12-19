@@ -1,0 +1,10 @@
+TODO (Stefan): choose the licence for this plugin before the repository becomes public.
+
+Until a licence is chosen, no rights are granted: all rights reserved, NordAI.
+
+Notes for the choice:
+- The directories of Anthropic and OpenAI need a licence: this file, or the `license` field (an SPDX identifier such
+  as "Apache-2.0", "MIT" or "CC-BY-4.0") in .claude-plugin/plugin.json. Set both to the same licence.
+- The plugin holds only instructions (Markdown) and configuration (JSON); the NordAI service has its own terms
+  (https://nordai.eu/en/terms/) and is not covered by this file.
+- Anthropic's own legal plugins (anthropics/claude-for-legal) use Apache-2.0.

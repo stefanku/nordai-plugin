@@ -1,0 +1,20 @@
+{
+  "_uitleg": "Alleen wat ChatGPT/Codex nodig heeft bovenop de bron in nordai/ (bouw.py). Naam, versie, beschrijving, uitgever, de vier adressen en het icoon komen uit nordai/.claude-plugin/plugin.json; het adres van de MCP-server uit nordai/.mcp.json. `auth`: de eindpunten uit https://account.nordai.eu/.well-known/oauth-authorization-server/api/auth (OpenAI wil ze in de ZIP, ook met discovery). `category`: een titel uit het dashboard van OpenAI; bij het indienen nalopen.",
+  "interface": {
+    "shortDescription": "Legal sources with citations",
+    "longDescription": "NordAI gives your assistant the text of EU and Dutch legislation per provision, case law of the Court of Justice of the EU and Dutch courts, guidance and decisions of supervisory authorities, parliamentary papers and pending proposals, on data protection, artificial intelligence, cybersecurity and data.\n\nThe bundled research skill makes the assistant start from the provision and its legal status, then search guidance, case law and legislative history, cite each source by its exact place with a link to the passage and to the official publisher, and say what it did not find. It can also check the citations in a text and show how a provision changed.\n\nFor lawyers, privacy and compliance professionals and anyone who needs answers that can be traced to their source. NordAI provides sources, not legal advice. All tools are read-only. Access requires a NordAI account.",
+    "category": "Productivity",
+    "capabilities": ["Search legal sources", "Read legal sources"],
+    "defaultPrompt": [
+      "What does Art. 6(1)(f) GDPR require, and how do the EDPB and the Court of Justice read it?",
+      "Is Article 50 of the AI Act in force yet, and are changes pending?",
+      "Check the citations in this text against NordAI."
+    ]
+  },
+  "auth": {
+    "type": "oauth",
+    "authorizationUrl": "https://account.nordai.eu/api/auth/oauth2/authorize",
+    "tokenUrl": "https://account.nordai.eu/api/auth/oauth2/token",
+    "client": { "mode": "cimd" }
+  }
+}

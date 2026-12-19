@@ -1,0 +1,8 @@
+{
+  "name": "nordai",
+  "description": "Plugins by NordAI for legal source research.",
+  "owner": { "name": "NordAI", "url": "https://nordai.eu" },
+  "plugins": [
+    { "name": "nordai", "source": "./nordai" }
+  ]
+}
