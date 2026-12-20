@@ -46,12 +46,12 @@ Do not read a long judgment from top to bottom. `show_work` returns its outline 
 
 ## Showing sources
 
-When the user wants to read along, see, open or check a source, call the viewer tool instead of only giving a link. After an answer, show the main source you relied on.
+When the user wants to read along, see, open or check a source, call the viewer tool instead of only giving a link. After an answer, show what it relies on, unasked: one source with its own tool, two or more with `show_sources`, so each source opens within the conversation.
 
 - `show_provision`: a provision in its official text, with its versions and linked sources.
 - `show_source`: a passage in a document, highlighted.
 - `show_work`: a ruling or parliamentary paper at a paragraph.
-- `show_sources`: one strip of source cards under an answer that relies on three or more sources, in the order cited.
+- `show_sources`: one strip of source cards under an answer that relies on two or more sources, in the order cited; each card opens its source in the viewer.
 
 Clients that cannot show the viewer get the link and the text from the same tools; keep citing with links in the text.
 
