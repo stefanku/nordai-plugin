@@ -58,10 +58,12 @@ pakket: de agent kan dan niet inloggen. Uploaden: Teams → Apps → Manage your
 
 Schemacontrole (met `jsonschema`; de schema's van Microsoft, niet in deze repo):
 
-```bash
-for s in teams/v1.25/MicrosoftTeams copilot/declarative-agent/v1.9/schema copilot/plugin/v2.4/schema; do
-  curl -sO "https://developer.microsoft.com/json-schemas/${s%/schema}/$(basename $s).json"; done   # of met de hand
-```
+- https://developer.microsoft.com/json-schemas/teams/v1.25/MicrosoftTeams.schema.json (manifest.json)
+- https://developer.microsoft.com/json-schemas/copilot/declarative-agent/v1.9/schema.json (declarativeAgent.json)
+- https://developer.microsoft.com/json-schemas/copilot/plugin/v2.4/schema.json (ai-plugin.json)
+
+Valideer elk bestand met de validator die bij het schema hoort (`jsonschema.validators.validator_for`); 20-12-2026: 0
+fouten, en een onbekend veld wordt afgekeurd.
 
 De tests (`tests/test_formaat.py`, klasse `Copilot`) toetsen de grenzen uit de documentatie, dat de skills byte voor byte
 uit de bron komen en dat de iconen gelijk zijn aan die van brand.py.
