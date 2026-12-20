@@ -1,9 +1,12 @@
 # nordai-plugin
 
-De plugin van NordAI voor Claude en voor ChatGPT/Codex: de connector (de MCP-server `https://mcp.nordai.eu/mcp`) met één
-skill die de onderzoekswerkwijze leert. Eén bron, twee pakketten. (English: see [below](#english).)
+De plugin van NordAI voor Claude, ChatGPT/Codex en Microsoft 365 Copilot: de connector (de MCP-server
+`https://mcp.nordai.eu/mcp`) met één skill die de onderzoekswerkwijze leert. Eén bron, drie pakketten. (English: see
+[below](#english).)
 
-**Stand 19-12-2026: lokaal, niets gepubliceerd.** Publiceren vraagt het akkoord van Stefan; zie [Publiceren](#publiceren).
+**Stand 20-12-2026: privé-repo op GitHub (`stefanku/nordai-plugin`), niets gepubliceerd.** Publiceren vraagt het akkoord
+van Stefan; zie [Publiceren](#publiceren). De poort van NordAI levert de skill ook zelf mee ([Skills via de
+MCP-server](#skills-via-de-mcp-server)).
 
 ## Opbouw
 
@@ -19,6 +22,10 @@ nordai/                        de bron, en tegelijk de plugin voor Claude
   assets/icon.png              het icoon van nordai.eu (512 px)
 .claude-plugin/marketplace.json  maakt van deze repo een marketplace (wijst naar ./nordai)
 chatgpt.json                   alleen wat ChatGPT erbij nodig heeft: listingtekst, categorie, voorbeeldvragen, inlogwijze
+copilot.json                   alleen wat Microsoft 365 Copilot erbij nodig heeft: app-id, korte teksten, instructies,
+                               voorbeeldvragen, disclaimer
+copilot/color.png, outline.png de iconen voor Microsoft 365 (192 px kleur, 32 px wit op transparant), gemaakt door
+                               nordai-landing brand.py (icoon-192.png, icoon-omtrek-32.png): daar wijzigen, dan kopiëren
 bouw.py                        maakt de pakketten in dist/
 tests/test_formaat.py          formaat, grenzen, huisregels, en dat beide pakketten uit dezelfde bron komen
 ```
@@ -36,6 +43,28 @@ python3 bouw.py                            # dist/nordai-claude-<versie>.zip, di
 
 Alleen Python 3 (standaardbibliotheek). De ZIP's zijn reproduceerbaar. Een nieuwe uitgave: `version` ophogen in
 `nordai/.claude-plugin/plugin.json` (de enige plek), testen, bouwen.
+
+## Microsoft 365 Copilot
+
+`python3 bouw.py --copilot-auth-id <ID>` maakt `dist/nordai-copilot-<versie>.zip`: een declaratieve agent "NordAI"
+(`declarativeAgent.json`, schema 1.9) met de MCP-server als actie (`ai-plugin.json`, plugin 2.4, `RemoteMCPServer` met
+dynamische tooldetectie) en dezelfde map `skills/` als agent-skill. Het ID is het *OAuth client registration ID* uit de
+Teams Developer Portal (Tools → OAuth client registration), waar de client van NordAI staat: base URL
+`https://mcp.nordai.eu/mcp`, "Any Teams app", PKCE aan, terugkeeradres bij NordAI
+`https://teams.microsoft.com/api/platform/v1.0/oAuthRedirect` (staat in `dcr.bekend` van nordai-toegang). Zonder ID geen
+pakket: de agent kan dan niet inloggen. Uploaden: Teams → Apps → Manage your apps → Upload an app (de tenant moet
+"Upload custom apps" toestaan); de agent staat daarna in Copilot Chat onder Agents. Plan en stappen: nordai-roadmap
+`COPILOT.md`.
+
+Schemacontrole (met `jsonschema`; de schema's van Microsoft, niet in deze repo):
+
+```bash
+for s in teams/v1.25/MicrosoftTeams copilot/declarative-agent/v1.9/schema copilot/plugin/v2.4/schema; do
+  curl -sO "https://developer.microsoft.com/json-schemas/${s%/schema}/$(basename $s).json"; done   # of met de hand
+```
+
+De tests (`tests/test_formaat.py`, klasse `Copilot`) toetsen de grenzen uit de documentatie, dat de skills byte voor byte
+uit de bron komen en dat de iconen gelijk zijn aan die van brand.py.
 
 ## De skill wijzigen
 

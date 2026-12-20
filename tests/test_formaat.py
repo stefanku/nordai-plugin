@@ -25,6 +25,9 @@ PLUGIN = bouw.lees_json(BRON / ".claude-plugin" / "plugin.json")
 MCP = bouw.lees_json(BRON / ".mcp.json")
 MARKT = bouw.lees_json(REPO / ".claude-plugin" / "marketplace.json")
 EXTRA = bouw.lees_json(REPO / "chatgpt.json")
+COPILOT = bouw.lees_json(REPO / "copilot.json")
+AUTH_ID = "proef-auth-id"  # in een echt pakket: het OAuth client registration ID uit de Teams Developer Portal
+LANDING = REPO.parent / "nordai-landing" / "static"  # de bron van de iconen (brand.py), als de checkout ernaast staat
 
 NAAM = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")  # kleine letters, cijfers, losse streepjes (plugin en skill; ≤ 64)
 HTTPS = re.compile(r"^https://[^\s@#]+$")
@@ -140,15 +143,19 @@ class Bron(unittest.TestCase):
                 self.assertIsNone(VERBODEN.search(tekst), f"{VERBODEN.search(tekst)}")
         for tekst in (EXTRA["interface"]["shortDescription"], EXTRA["interface"]["longDescription"], *EXTRA["interface"]["defaultPrompt"]):
             self.assertIsNone(VERBODEN.search(tekst), tekst)
+        for tekst in (COPILOT["name_full"], COPILOT["description_short"], COPILOT["description_for_human"], COPILOT["instructions"],
+                      COPILOT["disclaimer"], *(s[k] for s in COPILOT["conversation_starters"] for k in ("title", "text"))):
+            self.assertIsNone(VERBODEN.search(tekst), tekst)
 
 
 class Pakketten(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.map = Path(tempfile.mkdtemp(prefix="nordai-plugin-"))
-        cls.uit = bouw.bouw(cls.map)
+        cls.uit = bouw.bouw(cls.map, AUTH_ID)
         cls.claude = cls.lees(cls.uit["claude"])
         cls.chatgpt = cls.lees(cls.uit["chatgpt"])
+        cls.copilot = cls.lees(cls.uit["copilot"])
         cls.bron = {p.relative_to(BRON).as_posix(): p.read_bytes() for p in bouw.bestanden(BRON)}
 
     @classmethod
@@ -238,9 +245,89 @@ class Pakketten(unittest.TestCase):
 
     def test_reproduceerbaar(self):
         with tempfile.TemporaryDirectory() as tweede:
-            opnieuw = bouw.bouw(Path(tweede))
+            opnieuw = bouw.bouw(Path(tweede), AUTH_ID)
             for soort in self.uit:
                 self.assertEqual(self.uit[soort].read_bytes(), opnieuw[soort].read_bytes(), soort)
+
+
+class Copilot(unittest.TestCase):
+    """Het app-pakket voor Microsoft 365 Copilot (schema's: app manifest 1.25, declaratieve agent 1.9, plugin 2.4; grenzen
+    uit de documentatie van 20-12-2026, nordai-roadmap COPILOT.md). De volledige schemacontrole staat in de README."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.map = Path(tempfile.mkdtemp(prefix="nordai-copilot-"))
+        cls.pakket = Pakketten.lees(bouw.bouw(cls.map, AUTH_ID)["copilot"])
+        cls.manifest = json.loads(cls.pakket["manifest.json"])
+        cls.agent = json.loads(cls.pakket["declarativeAgent.json"])
+        cls.actie = json.loads(cls.pakket["ai-plugin.json"])
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.map)
+
+    def test_zonder_inlog_id_geen_pakket(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertNotIn("copilot", bouw.bouw(Path(d)))
+
+    def test_inhoud_en_dezelfde_skills(self):
+        bron = {p.relative_to(BRON).as_posix(): p.read_bytes() for p in bouw.bestanden(BRON)}
+        skills = {n: b for n, b in bron.items() if n.startswith("skills/")}
+        self.assertEqual({n: b for n, b in self.pakket.items() if n.startswith("skills/")}, skills, "de skills byte voor byte uit de bron")
+        self.assertEqual(set(self.pakket) - set(skills), {"manifest.json", "declarativeAgent.json", "ai-plugin.json", "color.png", "outline.png"})
+        self.assertEqual(self.agent["agent_skills"], [{"folder": f"skills/{p.name}"} for p in bouw.skills()])
+        self.assertLessEqual(len(self.agent["agent_skills"]), 8)
+        self.assertLessEqual(len(skills), 350)
+        self.assertLessEqual(sum(len(b) for b in self.pakket.values()), 10 * 1024 * 1024)
+        for naam, b in skills.items():
+            if naam.endswith("/SKILL.md"):
+                self.assertLess(len(b.decode("utf-8")), 20000, naam)
+
+    def test_manifest(self):
+        m = self.manifest
+        self.assertRegex(m["id"], r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+        self.assertEqual(m["version"], PLUGIN["version"])
+        self.assertLessEqual(len(m["name"]["short"]), 30)
+        self.assertLessEqual(len(m["name"]["full"]), 100)
+        self.assertLessEqual(len(m["description"]["short"]), 80)
+        self.assertLessEqual(len(m["description"]["full"]), 4000)
+        for veld in ("websiteUrl", "privacyUrl", "termsOfUseUrl"):
+            self.assertRegex(m["developer"][veld], HTTPS, veld)
+        self.assertEqual(m["copilotAgents"]["declarativeAgents"], [{"id": "nordai", "file": "declarativeAgent.json"}])
+        self.assertRegex(m["accentColor"], r"^#[0-9A-F]{6}$")
+
+    def test_iconen(self):
+        for naam, maat in (("color.png", 192), ("outline.png", 32)):
+            data = self.pakket[naam]
+            self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n", naam)
+            self.assertEqual(int.from_bytes(data[16:20], "big"), maat, naam)
+            self.assertEqual(int.from_bytes(data[20:24], "big"), maat, naam)
+        self.assertEqual(self.manifest["accentColor"], bouw.eerste_pixel(self.pakket["color.png"]), "het accent is het vlak van het icoon")
+
+    @unittest.skipUnless(LANDING.is_dir(), "nordai-landing staat niet naast deze repo")
+    def test_iconen_uit_de_merkbron(self):
+        self.assertEqual(self.pakket["color.png"], (LANDING / "icoon-192.png").read_bytes(), "copilot/color.png = brand.py icoon-192.png")
+        self.assertEqual(self.pakket["outline.png"], (LANDING / "icoon-omtrek-32.png").read_bytes(), "copilot/outline.png = brand.py icoon-omtrek-32.png")
+
+    def test_agent(self):
+        a = self.agent
+        self.assertEqual(a["version"], "v1.9")
+        self.assertLessEqual(len(a["name"]), 100)
+        self.assertLessEqual(len(a["description"]), 1000)
+        self.assertLessEqual(len(a["instructions"]), 8000)
+        self.assertLessEqual(len(a["conversation_starters"]), 12)
+        self.assertLessEqual(len(a["disclaimer"]["text"]), 500)
+        self.assertEqual(a["actions"], [{"id": "nordai", "file": "ai-plugin.json"}])
+        self.assertIs(a["behavior_overrides"]["special_instructions"]["discourage_model_knowledge"], True)
+        self.assertIn("legal-source-research", a["instructions"], "de instructies wijzen naar de skill")
+
+    def test_actie(self):
+        (runtime,) = self.actie["runtimes"]
+        self.assertEqual(runtime["type"], "RemoteMCPServer")
+        self.assertEqual(runtime["spec"]["url"], MCP["mcpServers"]["nordai"]["url"])
+        self.assertEqual(runtime["auth"], {"type": "OAuthPluginVault", "reference_id": AUTH_ID})
+        self.assertEqual((self.actie["functions"], runtime["run_for_functions"]), ([], ["*"]), "dynamische tooldetectie")
+        self.assertEqual(self.actie["privacy_policy_url"], PLUGIN["privacyPolicyUrl"])
 
 
 @unittest.skipUnless(shutil.which("claude"), "claude staat niet op het pad")

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bouwt uit één bron (de map `nordai/`) de pakketten voor Claude en voor ChatGPT/Codex.
+"""Bouwt uit één bron (de map `nordai/`) de pakketten voor Claude, voor ChatGPT/Codex en voor Microsoft 365 Copilot.
 
 De bron is zelf de Claude-plugin: `.claude-plugin/plugin.json`, `.mcp.json`, `skills/`, README en LICENSE. Zo kan de repo
 zonder bouwstap als marketplace dienen (`.claude-plugin/marketplace.json` wijst naar `./nordai`) en staat geen tekst dubbel.
@@ -11,6 +11,8 @@ Uitvoer:
 - nordai-claude-<versie>.zip    de map nordai/ zoals ze is (uploaden in claude.ai: Plugins > Add > Upload plugin)
 - nordai-chatgpt-<versie>.zip   het draagbare formaat van OpenAI (Agent Plugins): plugin.json en mcp.json in de wortel,
                                 dezelfde skills/, assets/, README en LICENSE
+- nordai-copilot-<versie>.zip   alleen met --copilot-auth-id: het app-pakket voor Microsoft 365 Copilot (declaratieve
+                                agent NordAI, de MCP-server als actie, dezelfde skills/ als agent-skill, iconen uit copilot/)
 - skills-over-mcp.json          de skills zoals een MCP-server ze opsomt (`skills/list`, extensie
                                 io.modelcontextprotocol/skills): uri, frontmatter, en per bestand digest en grootte
 
@@ -21,8 +23,10 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import struct
 import sys
 import zipfile
+import zlib
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parent
@@ -118,6 +122,75 @@ def chatgpt_mcp(mcp: dict, extra: dict) -> dict:
     return {"$schema": MCP_SCHEMA, "mcpServers": servers}
 
 
+COPILOT = HIER / "copilot"
+TEAMS_SCHEMA = "https://developer.microsoft.com/json-schemas/teams/v{v}/MicrosoftTeams.schema.json"
+AGENT_SCHEMA = "https://developer.microsoft.com/json-schemas/copilot/declarative-agent/v1.9/schema.json"
+ACTIE_SCHEMA = "https://developer.microsoft.com/json-schemas/copilot/plugin/v2.4/schema.json"
+
+
+def eerste_pixel(png: bytes) -> str:
+    """De kleur van de pixel linksboven van een PNG uit nordai-landing brand.py (8 bits RGBA, filter 0), als #rrggbb."""
+    pos, idat = 8, b""
+    while pos < len(png):
+        (lengte,) = struct.unpack(">I", png[pos : pos + 4])
+        if png[pos + 4 : pos + 8] == b"IDAT":
+            idat += png[pos + 8 : pos + 8 + lengte]
+        pos += 12 + lengte
+    ruw = zlib.decompress(idat)
+    if ruw[0] != 0:
+        raise ValueError("color.png: niet geschreven door brand.py (filter in de eerste rij)")
+    return "#" + ruw[1:4].hex().upper()
+
+
+def copilot_pakket(plugin: dict, mcp: dict, extra: dict, skills_bron: dict[str, bytes], auth_id: str) -> dict[str, bytes]:
+    """Het app-pakket voor Microsoft 365 Copilot: manifest.json, de declaratieve agent, de actie (de MCP-server, met
+    dynamische tooldetectie en het inlog-ID uit de Teams Developer Portal), de iconen en de skill (dezelfde map)."""
+    (naam, server), = mcp["mcpServers"].items()
+    kleur = (COPILOT / "color.png").read_bytes()
+    manifest = {
+        "$schema": TEAMS_SCHEMA.format(v=extra["manifest_version"]),
+        "manifestVersion": extra["manifest_version"],
+        "version": plugin["version"],
+        "id": extra["app_id"],
+        "developer": {"name": plugin["author"]["name"], "websiteUrl": plugin["homepage"],
+                      "privacyUrl": plugin["privacyPolicyUrl"], "termsOfUseUrl": plugin["termsOfServiceUrl"]},
+        "icons": {"color": "color.png", "outline": "outline.png"},
+        "name": {"short": plugin["displayName"], "full": extra["name_full"]},
+        "description": {"short": extra["description_short"], "full": plugin["description"]},
+        "accentColor": eerste_pixel(kleur),
+        "copilotAgents": {"declarativeAgents": [{"id": naam, "file": "declarativeAgent.json"}]},
+        "validDomains": [],
+    }
+    agent = {
+        "$schema": AGENT_SCHEMA,
+        "version": "v1.9",
+        "name": plugin["displayName"],
+        "description": plugin["description"],
+        "instructions": extra["instructions"],
+        "conversation_starters": extra["conversation_starters"],
+        "actions": [{"id": naam, "file": "ai-plugin.json"}],
+        "agent_skills": [{"folder": map_} for map_ in sorted({n.rsplit("/", 1)[0] for n in skills_bron if n.endswith("/SKILL.md")})],
+        "behavior_overrides": {"special_instructions": {"discourage_model_knowledge": True}},
+        "disclaimer": {"text": extra["disclaimer"]},
+    }
+    actie = {
+        "$schema": ACTIE_SCHEMA,
+        "schema_version": "v2.4",
+        "name_for_human": plugin["displayName"],
+        "namespace": naam,
+        "description_for_human": extra["description_for_human"],
+        "description_for_model": plugin["description"],
+        "contact_email": extra["contact_email"],
+        "legal_info_url": plugin["termsOfServiceUrl"],
+        "privacy_policy_url": plugin["privacyPolicyUrl"],
+        "functions": [],
+        "runtimes": [{"type": "RemoteMCPServer", "auth": {"type": "OAuthPluginVault", "reference_id": auth_id},
+                      "spec": {"url": server["url"]}, "run_for_functions": ["*"]}],
+    }
+    return {"manifest.json": json_bytes(manifest), "declarativeAgent.json": json_bytes(agent), "ai-plugin.json": json_bytes(actie),
+            "color.png": kleur, "outline.png": (COPILOT / "outline.png").read_bytes(), **skills_bron}
+
+
 def json_bytes(gegevens: dict) -> bytes:
     return (json.dumps(gegevens, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
 
@@ -131,7 +204,7 @@ def schrijf_zip(pad: Path, inhoud: dict[str, bytes]) -> None:
             z.writestr(info, inhoud[naam])
 
 
-def bouw(uit: Path) -> dict[str, Path]:
+def bouw(uit: Path, copilot_auth_id: str | None = None) -> dict[str, Path]:
     plugin = lees_json(BRON / ".claude-plugin" / "plugin.json")
     mcp = lees_json(BRON / ".mcp.json")
     extra = lees_json(HIER / "chatgpt.json")
@@ -151,11 +224,22 @@ def bouw(uit: Path) -> dict[str, Path]:
 
     lijst = uit / "skills-over-mcp.json"
     lijst.write_bytes(json_bytes(skills_over_mcp()))
-    return {"claude": claude, "chatgpt": chatgpt, "skills": lijst}
+    paden = {"claude": claude, "chatgpt": chatgpt, "skills": lijst}
+
+    # Microsoft 365 Copilot: alleen met het inlog-ID uit de Teams Developer Portal (zonder kan de agent niet inloggen)
+    if copilot_auth_id:
+        copilot = uit / f"nordai-copilot-{versie}.zip"
+        skills_bron = {n: b for n, b in bron.items() if n.startswith("skills/")}
+        schrijf_zip(copilot, copilot_pakket(plugin, mcp, lees_json(HIER / "copilot.json"), skills_bron, copilot_auth_id))
+        paden["copilot"] = copilot
+    return paden
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--uit", type=Path, default=HIER / "dist", help="de map voor de pakketten (standaard dist/)")
-    for soort, pad in bouw(parser.parse_args().uit).items():
+    parser.add_argument("--copilot-auth-id", help="het OAuth client registration ID uit de Teams Developer Portal; "
+                        "alleen dan komt er een pakket voor Microsoft 365 Copilot")
+    args = parser.parse_args()
+    for soort, pad in bouw(args.uit, args.copilot_auth_id).items():
         print(f"{soort}: {pad} ({pad.stat().st_size} bytes)", file=sys.stdout)

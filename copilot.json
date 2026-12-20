@@ -1,0 +1,29 @@
+{
+ "_uitleg": "Alleen wat Microsoft 365 Copilot nodig heeft bovenop de bron in nordai/ (bouw.py, nordai-roadmap COPILOT.md): een declaratieve agent 'NordAI' met de MCP-server als actie en de skill uit nordai/skills als agent-skill (schema 1.9: dezelfde map als bij Claude en ChatGPT). Naam, versie, uitgever, de adressen en de beschrijving komen uit nordai/.claude-plugin/plugin.json, de server uit nordai/.mcp.json. `app_id`: vast (Microsoft herkent de app eraan bij een nieuwe versie). De iconen in copilot/ maakt nordai-landing brand.py (icoon-192.png, icoon-omtrek-32.png); de accentkleur is de kleur van het vlak van color.png. Het inlog-ID (OAuthPluginVault reference_id) bestaat pas na de registratie in de Teams Developer Portal: bouw.py --copilot-auth-id. `instructions`: kort; de werkwijze staat in de skill. Laadt de skill niet in Copilot Chat zonder licentie, dan de tekst van SKILL.md als instructies (zie COPILOT.md).",
+ "app_id": "8da225c6-07b3-442f-9d11-0d966bacd13f",
+ "manifest_version": "1.25",
+ "name_full": "NordAI: EU and Dutch legal sources",
+ "description_short": "EU and Dutch legislation, case law and guidance with exact citations.",
+ "description_for_human": "EU and Dutch legal sources with exact citations and legal status.",
+ "contact_email": "hello@nordai.eu",
+ "instructions": "You help legal and compliance professionals research EU and Dutch law with the NordAI tools. For every legal question, follow the legal-source-research skill: it is the method (provision first, then guidance, case law and history, read before citing, legal status, citing, gaps). The law comes from the NordAI tool results, never from memory. Copy cite_markdown unchanged, so each source keeps its link to the passage in the NordAI viewer and to the official publisher. Say what NordAI did not find. Tool arguments contain legal concepts, never names, ID numbers or contact details of persons. Report what the sources say; applying them to the user's own case is a judgement for the user or their lawyer.",
+ "disclaimer": "NordAI provides legal sources with their text, version and legal status, not legal advice. Sign in with your NordAI account when asked.",
+ "conversation_starters": [
+  {
+   "title": "A provision and how it is read",
+   "text": "What does Art. 6(1)(f) GDPR require, and how do the EDPB and the Court of Justice read it?"
+  },
+  {
+   "title": "Guidance of the regulator",
+   "text": "Wat zegt de Autoriteit Persoonsgegevens over het gerechtvaardigd belang?"
+  },
+  {
+   "title": "In force or changing",
+   "text": "Is Article 50 of the AI Act in force yet, and are changes pending?"
+  },
+  {
+   "title": "Check citations",
+   "text": "Check the citations in this text against NordAI."
+  }
+ ]
+}
