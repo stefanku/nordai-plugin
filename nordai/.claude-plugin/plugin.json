@@ -1,7 +1,7 @@
 {
   "name": "nordai",
   "displayName": "NordAI",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Research EU and Dutch law with NordAI: legislation per provision, case law, guidance of supervisory authorities and pending proposals, each with its exact citation and legal status. Sources, not legal advice.",
   "author": { "name": "NordAI", "url": "https://nordai.eu" },
   "homepage": "https://nordai.eu",
