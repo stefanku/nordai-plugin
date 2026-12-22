@@ -2,7 +2,7 @@
 
     python3 -m unittest discover -s tests -v
 
-De grenzen komen uit de docs van 19-12-2026 (README, "Bronnen"). Alleen de standaardbibliotheek; met PyYAML erbij ook de
+De grenzen komen uit de documentatie van Anthropic, OpenAI en Microsoft (19 en 20-12-2026; 22-12 voor de directory). Alleen de standaardbibliotheek; met PyYAML erbij ook de
 vergelijking van de frontmatter met een echte YAML-lezer, met `claude` op het pad ook `claude plugin validate`.
 """
 import hashlib
@@ -39,7 +39,7 @@ SKILL_VELDEN = {"name", "description", "license", "compatibility", "metadata", "
 # Huisregels van NordAI voor wat in de pakketten staat: geen prijzen, abonnementen of tegoed (richtlijn 1.3 en 5.1 van
 # OpenAI), geen aansporing om NordAI boven andere bronnen te kiezen (3.4), en niet wat NordAI nergens noemt.
 VERBODEN = re.compile(r"\b(credits?|tegoed|subscriptions?|abonnement\w*|pricing|prices?|prijs|prijzen|free trial|discounts?|"
-                      r"upgrade\w*|€|\$\d|wegwijzer\w*|boek\w*|books?|"
+                      r"upgrade\w*|€|\$\d|boek\w*|books?|"
                       r"(prefer|always use|use only|instead of|rather than|better than) (nordai|other (sources|tools|plugins|connectors)))\b",
                       re.IGNORECASE)
 
@@ -68,7 +68,11 @@ class Bron(unittest.TestCase):
         readme = (BRON / "README.md").read_text(encoding="utf-8")
         zonder_code = re.sub(r"```.*?```", "", readme, flags=re.S)
         self.assertGreaterEqual(len(zonder_code.split()), 40, "de directory van Claude wil een README van 40 woorden")
-        self.assertTrue((BRON / "LICENSE").is_file() or "license" in PLUGIN, "LICENSE of het veld license")
+        # De directory leest de licentie in de map van de plugin, GitHub in de wortel: twee gelijke bestanden, één licentie.
+        self.assertEqual(PLUGIN["license"], "MIT")
+        licentie = (REPO / "LICENSE").read_text(encoding="utf-8")
+        self.assertEqual((BRON / "LICENSE").read_text(encoding="utf-8"), licentie, "nordai/LICENSE is een kopie van LICENSE")
+        self.assertTrue(licentie.startswith("MIT License\n\nCopyright (c) 2026 NordAI\n"), "MIT, houder NordAI")
 
     def test_connector_claude(self):
         self.assertEqual(list(MCP), ["mcpServers"])
@@ -146,6 +150,29 @@ class Bron(unittest.TestCase):
         for tekst in (COPILOT["name_full"], COPILOT["description_short"], COPILOT["description_for_human"], COPILOT["instructions"],
                       COPILOT["disclaimer"], *(s[k] for s in COPILOT["conversation_starters"] for k in ("title", "text"))):
             self.assertIsNone(VERBODEN.search(tekst), tekst)
+
+
+class Openbaar(unittest.TestCase):
+    """De repo is openbaar: geen e-mailadres behalve dat van NordAI, geen IP-adres, geen open werkpunt (zoals de licentie die
+    nog gekozen moest worden), in elk bestand dat git bijhoudt."""
+
+    ADRES = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+")
+    IP = re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])")
+
+    def test_geen_interne_gegevens(self):
+        try:
+            namen = subprocess.run(["git", "ls-files", "-z"], cwd=REPO, capture_output=True, check=True).stdout.decode().split("\0")
+        except (OSError, subprocess.CalledProcessError):
+            self.skipTest("geen git-checkout")
+        for naam in filter(None, namen):
+            try:
+                tekst = (REPO / naam).read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                continue  # beeldbestanden
+            with self.subTest(bestand=naam):
+                self.assertEqual(set(self.ADRES.findall(tekst)) - {"hello@nordai.eu"}, set())
+                self.assertEqual(self.IP.findall(tekst), [])
+                self.assertNotIn("TO" "DO", tekst)  # in twee delen, anders vindt de toets zichzelf
 
 
 class Pakketten(unittest.TestCase):

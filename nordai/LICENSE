@@ -1,10 +1,21 @@
-TODO (Stefan): choose the licence for this plugin before the repository becomes public.
+MIT License
 
-Until a licence is chosen, no rights are granted: all rights reserved, NordAI.
+Copyright (c) 2026 NordAI
 
-Notes for the choice:
-- The directories of Anthropic and OpenAI need a licence: this file, or the `license` field (an SPDX identifier such
-  as "Apache-2.0", "MIT" or "CC-BY-4.0") in .claude-plugin/plugin.json. Set both to the same licence.
-- The plugin holds only instructions (Markdown) and configuration (JSON); the NordAI service has its own terms
-  (https://nordai.eu/en/terms/) and is not covered by this file.
-- Anthropic's own legal plugins (anthropics/claude-for-legal) use Apache-2.0.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
