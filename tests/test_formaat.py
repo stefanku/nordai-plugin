@@ -2,8 +2,9 @@
 
     python3 -m unittest discover -s tests -v
 
-De grenzen komen uit de docs van 19-12-2026 (README, "Bronnen"). Alleen de standaardbibliotheek; met PyYAML erbij ook de
-vergelijking van de frontmatter met een echte YAML-lezer, met `claude` op het pad ook `claude plugin validate`.
+De grenzen komen uit de documentatie van Anthropic, OpenAI en Microsoft (19 en 20-12-2026; 22-12 voor de directory).
+Alleen de standaardbibliotheek; met PyYAML erbij ook de vergelijking van de frontmatter met een echte YAML-lezer, met
+`claude` op het pad ook `claude plugin validate`.
 """
 import hashlib
 import json
@@ -39,7 +40,7 @@ SKILL_VELDEN = {"name", "description", "license", "compatibility", "metadata", "
 # Huisregels van NordAI voor wat in de pakketten staat: geen prijzen, abonnementen of tegoed (richtlijn 1.3 en 5.1 van
 # OpenAI), geen aansporing om NordAI boven andere bronnen te kiezen (3.4), en niet wat NordAI nergens noemt.
 VERBODEN = re.compile(r"\b(credits?|tegoed|subscriptions?|abonnement\w*|pricing|prices?|prijs|prijzen|free trial|discounts?|"
-                      r"upgrade\w*|€|\$\d|wegwijzer\w*|boek\w*|books?|"
+                      r"upgrade\w*|€|\$\d|boek\w*|books?|"
                       r"(prefer|always use|use only|instead of|rather than|better than) (nordai|other (sources|tools|plugins|connectors)))\b",
                       re.IGNORECASE)
 
@@ -68,7 +69,22 @@ class Bron(unittest.TestCase):
         readme = (BRON / "README.md").read_text(encoding="utf-8")
         zonder_code = re.sub(r"```.*?```", "", readme, flags=re.S)
         self.assertGreaterEqual(len(zonder_code.split()), 40, "de directory van Claude wil een README van 40 woorden")
-        self.assertTrue((BRON / "LICENSE").is_file() or "license" in PLUGIN, "LICENSE of het veld license")
+        # De directory leest de licentie in de map van de plugin, GitHub in de wortel: twee gelijke bestanden, één licentie.
+        self.assertEqual(PLUGIN["license"], "MIT")
+        licentie = (REPO / "LICENSE").read_text(encoding="utf-8")
+        self.assertEqual((BRON / "LICENSE").read_text(encoding="utf-8"), licentie, "nordai/LICENSE is een kopie van LICENSE")
+        self.assertTrue(licentie.startswith("MIT License\n\nCopyright (c) 2026 NordAI\n"), "MIT, houder NordAI")
+
+    def test_readme_organisatie(self):
+        """De marketplace die een Team/Enterprise-organisatie volgens de README aanmaakt, wijst naar deze repo en map."""
+        blokken = re.findall(r"```json\n(.*?)```", (REPO / "README.md").read_text(encoding="utf-8"), flags=re.S)
+        self.assertEqual(len(blokken), 1)
+        markt = json.loads(re.sub(r"^ {3}", "", blokken[0], flags=re.M))
+        self.assertEqual(markt["owner"], MARKT["owner"])
+        [plugin] = markt["plugins"]
+        self.assertEqual(plugin["name"], PLUGIN["name"])
+        self.assertEqual(plugin["source"], {"source": "git-subdir", "url": PLUGIN["repository"] + ".git",
+                                            "path": BRON.relative_to(REPO).as_posix()})
 
     def test_connector_claude(self):
         self.assertEqual(list(MCP), ["mcpServers"])
@@ -146,6 +162,62 @@ class Bron(unittest.TestCase):
         for tekst in (COPILOT["name_full"], COPILOT["description_short"], COPILOT["description_for_human"], COPILOT["instructions"],
                       COPILOT["disclaimer"], *(s[k] for s in COPILOT["conversation_starters"] for k in ("title", "text"))):
             self.assertIsNone(VERBODEN.search(tekst), tekst)
+
+
+class Openbaar(unittest.TestCase):
+    """De repo is openbaar: geen e-mailadres behalve dat van NordAI, geen IP-adres, geen open werkpunt (zoals de licentie die
+    nog gekozen moest worden), geen verwijzing naar een besloten repo van NordAI en niet het woord dat NordAI nergens noemt,
+    in elk bestand dat git bijhoudt (ook de toetsen en de beheernotities, niet alleen de pakketten)."""
+
+    ADRES = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+")
+    IP = re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])")
+    # Besloten repo's waar een lezer van deze repo niet bij kan. nordai-landing blijft: de icoontoets leest die checkout
+    # als hij ernaast staat.
+    BESLOTEN = re.compile(r"\bnordai-(?:roadmap|toegang|kennislaag|infra|wacht)\b", re.IGNORECASE)
+    NIET_NOEMEN = re.compile(r"weg" r"wijzer", re.IGNORECASE)  # in twee delen, anders vindt de toets zichzelf
+
+    def test_geen_interne_gegevens(self):
+        try:
+            namen = subprocess.run(["git", "ls-files", "-z"], cwd=REPO, capture_output=True, check=True).stdout.decode().split("\0")
+        except (OSError, subprocess.CalledProcessError):
+            self.skipTest("geen git-checkout")
+        for naam in filter(None, namen):
+            try:
+                tekst = (REPO / naam).read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                continue  # beeldbestanden
+            with self.subTest(bestand=naam):
+                self.assertEqual(set(self.ADRES.findall(tekst)) - {"hello@nordai.eu"}, set())
+                self.assertEqual(self.IP.findall(tekst), [])
+                self.assertNotIn("TO" "DO", tekst)  # in twee delen, anders vindt de toets zichzelf
+                self.assertEqual(self.BESLOTEN.findall(tekst), [])
+                self.assertIsNone(self.NIET_NOEMEN.search(tekst))
+
+
+class NoAdviceLine(unittest.TestCase):
+    """Nergens de zin dat NordAI geen (juridisch) advies geeft, in welke taal ook (besluit Stefan 22-12-2026: "helemaal
+    weghalen gewoon, overal"), net als NoAdviceLine in nordai-landing: niet in de skill, de README's, de manifesten of de
+    toetsen. Het patroon staat in delen, anders vindt de toets zichzelf."""
+
+    WOORDGROEP = re.compile(r"juridisch\w* " r"advies|legal " r"advice|geen " r"advies|(?:not|no) " r"advice", re.IGNORECASE)
+
+    def test_nergens(self):
+        try:
+            namen = subprocess.run(["git", "ls-files", "-z"], cwd=REPO, capture_output=True, check=True).stdout.decode().split("\0")
+        except (OSError, subprocess.CalledProcessError):
+            namen = [p.relative_to(REPO).as_posix() for p in REPO.rglob("*") if p.is_file() and ".git" not in p.parts]
+        for naam in filter(None, namen):
+            try:
+                tekst = (REPO / naam).read_text(encoding="utf-8")
+            except (UnicodeDecodeError, FileNotFoundError):
+                continue  # beeldbestanden
+            with self.subTest(bestand=naam):
+                self.assertIsNone(self.WOORDGROEP.search(tekst))
+
+    def test_niet_in_de_pakketten(self):
+        """Ook niet in wat bouw.py uit de manifesten samenstelt (de velden staan in JSON, met escapes)."""
+        for tekst in (PLUGIN["description"], EXTRA["interface"]["longDescription"], COPILOT["disclaimer"]):
+            self.assertIsNone(self.WOORDGROEP.search(tekst), tekst)
 
 
 class Pakketten(unittest.TestCase):
@@ -252,7 +324,7 @@ class Pakketten(unittest.TestCase):
 
 class Copilot(unittest.TestCase):
     """Het app-pakket voor Microsoft 365 Copilot (schema's: app manifest 1.25, declaratieve agent 1.9, plugin 2.4; grenzen
-    uit de documentatie van 20-12-2026, nordai-roadmap COPILOT.md). De volledige schemacontrole staat in de README."""
+    uit de documentatie van 20-12-2026). De volledige schemacontrole staat in de README."""
 
     @classmethod
     def setUpClass(cls):

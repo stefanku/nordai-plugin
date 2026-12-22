@@ -5,7 +5,7 @@ description: Method for researching a legal question with the NordAI connector, 
 
 # Legal source research with NordAI
 
-NordAI returns legal sources with their text, version and exact place. It gives sources, not legal advice. This skill is the method. The law itself comes from the tool results, never from memory.
+NordAI returns legal sources with their text, version and exact place. This skill is the method. The law itself comes from the tool results, never from memory.
 
 What the user asks for comes first, then the NordAI server instructions and tool descriptions, then this skill. The tool names below are the current ones; if the server lists other tools for the same job, use those. This skill covers only how to work with NordAI: when the user brings their own documents or asks for another source, use it too and keep apart what came from where.
 
@@ -37,7 +37,7 @@ What the user asks for comes first, then the NordAI server instructions and tool
 - **Quotes.** Quotation marks only around literal text from a tool result.
 - **Not found.** Say what NordAI did not find, or reports as non-existent (`outcome`), and what you searched for. An empty kind of source means "not in NordAI", not "does not exist". Never fill the gap from memory. If the user asks for your general knowledge anyway, label it as not from NordAI and unverified.
 - **Weight.** Weigh a ruling by `precedent` and a paragraph by `role`. A draft without a final version is usable guidance, cited as a draft with its date. More in `references/case-law.md`.
-- **No legal advice.** Report what the sources say and how they bear on the question. Applying them to the user's own case is a judgement for the user or their lawyer; say so when the question asks for one.
+- **The user's own case.** Report what the sources say and how they bear on the question, each with its exact place. Do not give your own verdict on how they apply to the user's own situation: that judgement is for the user or their lawyer; say so when the question asks for one.
 - **Limits.** When a tool reports a usage limit, tell the user what it says and do not retry before the time it names.
 
 ## Long rulings
