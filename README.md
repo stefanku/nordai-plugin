@@ -50,13 +50,30 @@ An Owner sets this up once in **Organization settings**:
 
 1. **The connector.** Under **Connectors**, add NordAI with the URL `https://mcp.nordai.eu/mcp`. Each member then
    connects it with their own NordAI account. Making a plugin available does not add its connector: this step is needed.
-2. **The plugin.** Organization sync reads only a *private or internal* repository, so it cannot sync this public
-   repository directly. Create a private copy of this repository in your organization's GitHub account (for example with
-   GitHub's *Import repository*; a GitHub fork of a public repository cannot be private). Then, under
-   **Plugins & skills**, select **Add > Sync from GitHub**, choose your copy and turn on **Sync automatically**.
+2. **The plugin.** Organization sync reads its marketplace only from a *private or internal* repository, so it cannot
+   sync this public repository directly. It does accept a public plugin source. Create a private repository in your
+   organization's GitHub account with one file, `.claude-plugin/marketplace.json`, that points at the plugin folder of
+   this repository:
+
+   ```json
+   {
+     "name": "nordai",
+     "owner": { "name": "NordAI", "url": "https://nordai.eu" },
+     "plugins": [
+       {
+         "name": "nordai",
+         "source": { "source": "git-subdir", "url": "https://github.com/stefanku/nordai-plugin.git", "path": "nordai" }
+       }
+     ]
+   }
+   ```
+
+   Then, under **Plugins & skills**, select **Add > Sync from GitHub** and choose that repository.
 3. **Availability.** Set the plugin to **Installed by default** (members can turn it off) or **Required**.
 
-To update, bring the changes from this repository into your copy; the push to its default branch starts the sync.
+A sync starts with each push to your repository's default branch and takes the plugin from the default branch of this
+repository. To stay on one version, add `"sha"` (a full commit SHA of this repository) to `source`; to update, change it
+and push.
 Anthropic's documentation: [roll out a plugin to your organization](https://claude.com/docs/plugins/org-rollout.md) and
 [sync from a repository](https://claude.com/docs/plugins/org-sync.md).
 

@@ -2,8 +2,9 @@
 
     python3 -m unittest discover -s tests -v
 
-De grenzen komen uit de documentatie van Anthropic, OpenAI en Microsoft (19 en 20-12-2026; 22-12 voor de directory). Alleen de standaardbibliotheek; met PyYAML erbij ook de
-vergelijking van de frontmatter met een echte YAML-lezer, met `claude` op het pad ook `claude plugin validate`.
+De grenzen komen uit de documentatie van Anthropic, OpenAI en Microsoft (19 en 20-12-2026; 22-12 voor de directory).
+Alleen de standaardbibliotheek; met PyYAML erbij ook de vergelijking van de frontmatter met een echte YAML-lezer, met
+`claude` op het pad ook `claude plugin validate`.
 """
 import hashlib
 import json
@@ -73,6 +74,17 @@ class Bron(unittest.TestCase):
         licentie = (REPO / "LICENSE").read_text(encoding="utf-8")
         self.assertEqual((BRON / "LICENSE").read_text(encoding="utf-8"), licentie, "nordai/LICENSE is een kopie van LICENSE")
         self.assertTrue(licentie.startswith("MIT License\n\nCopyright (c) 2026 NordAI\n"), "MIT, houder NordAI")
+
+    def test_readme_organisatie(self):
+        """De marketplace die een Team/Enterprise-organisatie volgens de README aanmaakt, wijst naar deze repo en map."""
+        blokken = re.findall(r"```json\n(.*?)```", (REPO / "README.md").read_text(encoding="utf-8"), flags=re.S)
+        self.assertEqual(len(blokken), 1)
+        markt = json.loads(re.sub(r"^ {3}", "", blokken[0], flags=re.M))
+        self.assertEqual(markt["owner"], MARKT["owner"])
+        [plugin] = markt["plugins"]
+        self.assertEqual(plugin["name"], PLUGIN["name"])
+        self.assertEqual(plugin["source"], {"source": "git-subdir", "url": PLUGIN["repository"] + ".git",
+                                            "path": BRON.relative_to(REPO).as_posix()})
 
     def test_connector_claude(self):
         self.assertEqual(list(MCP), ["mcpServers"])
@@ -154,10 +166,15 @@ class Bron(unittest.TestCase):
 
 class Openbaar(unittest.TestCase):
     """De repo is openbaar: geen e-mailadres behalve dat van NordAI, geen IP-adres, geen open werkpunt (zoals de licentie die
-    nog gekozen moest worden), in elk bestand dat git bijhoudt."""
+    nog gekozen moest worden), geen verwijzing naar een besloten repo van NordAI en niet het woord dat NordAI nergens noemt,
+    in elk bestand dat git bijhoudt (ook de toetsen en de beheernotities, niet alleen de pakketten)."""
 
     ADRES = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+")
     IP = re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])")
+    # Besloten repo's waar een lezer van deze repo niet bij kan. nordai-landing blijft: de icoontoets leest die checkout
+    # als hij ernaast staat.
+    BESLOTEN = re.compile(r"\bnordai-(?:roadmap|toegang|kennislaag|infra|wacht)\b", re.IGNORECASE)
+    NIET_NOEMEN = re.compile(r"weg" r"wijzer", re.IGNORECASE)  # in twee delen, anders vindt de toets zichzelf
 
     def test_geen_interne_gegevens(self):
         try:
@@ -173,6 +190,8 @@ class Openbaar(unittest.TestCase):
                 self.assertEqual(set(self.ADRES.findall(tekst)) - {"hello@nordai.eu"}, set())
                 self.assertEqual(self.IP.findall(tekst), [])
                 self.assertNotIn("TO" "DO", tekst)  # in twee delen, anders vindt de toets zichzelf
+                self.assertEqual(self.BESLOTEN.findall(tekst), [])
+                self.assertIsNone(self.NIET_NOEMEN.search(tekst))
 
 
 class Pakketten(unittest.TestCase):
@@ -279,7 +298,7 @@ class Pakketten(unittest.TestCase):
 
 class Copilot(unittest.TestCase):
     """Het app-pakket voor Microsoft 365 Copilot (schema's: app manifest 1.25, declaratieve agent 1.9, plugin 2.4; grenzen
-    uit de documentatie van 20-12-2026, nordai-roadmap COPILOT.md). De volledige schemacontrole staat in de README."""
+    uit de documentatie van 20-12-2026). De volledige schemacontrole staat in de README."""
 
     @classmethod
     def setUpClass(cls):
