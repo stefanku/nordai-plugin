@@ -3,7 +3,7 @@
 Research EU and Dutch law with your assistant, from the sources themselves. NordAI returns legislation per provision,
 case law of the Court of Justice of the EU and Dutch courts, guidance and decisions of supervisory authorities,
 parliamentary papers and pending proposals, on data protection, artificial intelligence, cybersecurity and data. Every
-source comes with its exact place, its version and its legal status. NordAI provides sources, not legal advice.
+source comes with its exact place, its version and its legal status.
 
 ## What is in the plugin
 

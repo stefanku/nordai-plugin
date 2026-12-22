@@ -1,8 +1,8 @@
 {
   "name": "nordai",
   "displayName": "NordAI",
-  "version": "0.1.4",
-  "description": "Research EU and Dutch law with NordAI: legislation per provision, case law, guidance of supervisory authorities and pending proposals, each with its exact citation and legal status. Sources, not legal advice.",
+  "version": "0.1.5",
+  "description": "Research EU and Dutch law with NordAI: legislation per provision, case law, guidance of supervisory authorities and pending proposals, each with its exact citation and legal status.",
   "author": { "name": "NordAI", "url": "https://nordai.eu" },
   "homepage": "https://nordai.eu",
   "repository": "https://github.com/stefanku/nordai-plugin",

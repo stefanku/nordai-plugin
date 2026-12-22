@@ -14,8 +14,7 @@ The plugin works in Claude (chat, Cowork and Claude Code). The same source also 
 Microsoft 365 Copilot (see [Development](#development)). What the plugin does for a user, with example questions, is in
 [nordai/README.md](nordai/README.md). More about NordAI: [nordai.eu](https://nordai.eu/en/).
 
-**NordAI provides legal sources, not legal advice.** An AI assistant can make mistakes even when the source is right:
-check the source before you rely on it.
+An AI assistant can make mistakes even when the source is right: check the source before you rely on it.
 
 ## Before you start
 

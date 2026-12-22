@@ -194,6 +194,32 @@ class Openbaar(unittest.TestCase):
                 self.assertIsNone(self.NIET_NOEMEN.search(tekst))
 
 
+class NoAdviceLine(unittest.TestCase):
+    """Nergens de zin dat NordAI geen (juridisch) advies geeft, in welke taal ook (besluit Stefan 22-12-2026: "helemaal
+    weghalen gewoon, overal"), net als NoAdviceLine in nordai-landing: niet in de skill, de README's, de manifesten of de
+    toetsen. Het patroon staat in delen, anders vindt de toets zichzelf."""
+
+    WOORDGROEP = re.compile(r"juridisch\w* " r"advies|legal " r"advice|geen " r"advies|(?:not|no) " r"advice", re.IGNORECASE)
+
+    def test_nergens(self):
+        try:
+            namen = subprocess.run(["git", "ls-files", "-z"], cwd=REPO, capture_output=True, check=True).stdout.decode().split("\0")
+        except (OSError, subprocess.CalledProcessError):
+            namen = [p.relative_to(REPO).as_posix() for p in REPO.rglob("*") if p.is_file() and ".git" not in p.parts]
+        for naam in filter(None, namen):
+            try:
+                tekst = (REPO / naam).read_text(encoding="utf-8")
+            except (UnicodeDecodeError, FileNotFoundError):
+                continue  # beeldbestanden
+            with self.subTest(bestand=naam):
+                self.assertIsNone(self.WOORDGROEP.search(tekst))
+
+    def test_niet_in_de_pakketten(self):
+        """Ook niet in wat bouw.py uit de manifesten samenstelt (de velden staan in JSON, met escapes)."""
+        for tekst in (PLUGIN["description"], EXTRA["interface"]["longDescription"], COPILOT["disclaimer"]):
+            self.assertIsNone(self.WOORDGROEP.search(tekst), tekst)
+
+
 class Pakketten(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
