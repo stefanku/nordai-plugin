@@ -128,18 +128,24 @@ AGENT_SCHEMA = "https://developer.microsoft.com/json-schemas/copilot/declarative
 ACTIE_SCHEMA = "https://developer.microsoft.com/json-schemas/copilot/plugin/v2.4/schema.json"
 
 
-def eerste_pixel(png: bytes) -> str:
-    """De kleur van de pixel linksboven van een PNG uit nordai-landing brand.py (8 bits RGBA, filter 0), als #rrggbb."""
-    pos, idat = 8, b""
+def accent(png: bytes) -> str:
+    """Het accent van de app: de kleur van de pixel linksonder van een PNG uit nordai-landing brand.py (8 bits RGBA,
+    filter 0), als #rrggbb. Het vlak van het icoon loopt van linksonder (blauw: --logo-field, de effen kleur van het merk)
+    naar rechtsboven (violet); linksonder is dus het accent, niet een mengkleur uit het verloop."""
+    pos, idat, maat = 8, b"", 0
     while pos < len(png):
         (lengte,) = struct.unpack(">I", png[pos : pos + 4])
-        if png[pos + 4 : pos + 8] == b"IDAT":
-            idat += png[pos + 8 : pos + 8 + lengte]
+        soort, inhoud = png[pos + 4 : pos + 8], png[pos + 8 : pos + 8 + lengte]
+        if soort == b"IHDR":
+            maat = struct.unpack(">I", inhoud[:4])[0]
+        elif soort == b"IDAT":
+            idat += inhoud
         pos += 12 + lengte
     ruw = zlib.decompress(idat)
-    if ruw[0] != 0:
-        raise ValueError("color.png: niet geschreven door brand.py (filter in de eerste rij)")
-    return "#" + ruw[1:4].hex().upper()
+    rij = (maat - 1) * (maat * 4 + 1)
+    if not maat or ruw[rij] != 0:
+        raise ValueError("color.png: niet geschreven door brand.py (filter in de onderste rij)")
+    return "#" + ruw[rij + 1 : rij + 4].hex().upper()
 
 
 def copilot_pakket(plugin: dict, mcp: dict, extra: dict, skills_bron: dict[str, bytes], auth_id: str) -> dict[str, bytes]:
@@ -157,7 +163,7 @@ def copilot_pakket(plugin: dict, mcp: dict, extra: dict, skills_bron: dict[str, 
         "icons": {"color": "color.png", "outline": "outline.png"},
         "name": {"short": plugin["displayName"], "full": extra["name_full"]},
         "description": {"short": extra["description_short"], "full": plugin["description"]},
-        "accentColor": eerste_pixel(kleur),
+        "accentColor": accent(kleur),
         "copilotAgents": {"declarativeAgents": [{"id": naam, "file": "declarativeAgent.json"}]},
         "validDomains": [],
     }

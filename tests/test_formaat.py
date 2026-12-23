@@ -374,12 +374,14 @@ class Copilot(unittest.TestCase):
             self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n", naam)
             self.assertEqual(int.from_bytes(data[16:20], "big"), maat, naam)
             self.assertEqual(int.from_bytes(data[20:24], "big"), maat, naam)
-        self.assertEqual(self.manifest["accentColor"], bouw.eerste_pixel(self.pakket["color.png"]), "het accent is het vlak van het icoon")
+        self.assertEqual(self.manifest["accentColor"], bouw.accent(self.pakket["color.png"]), "het accent is het vlak van het icoon")
+        self.assertEqual(self.manifest["accentColor"], "#1F4F8F", "linksonder: het blauw van het merk (--logo-field), geen mengkleur")
 
     @unittest.skipUnless(LANDING.is_dir(), "nordai-landing staat niet naast deze repo")
     def test_iconen_uit_de_merkbron(self):
         self.assertEqual(self.pakket["color.png"], (LANDING / "icoon-192.png").read_bytes(), "copilot/color.png = brand.py icoon-192.png")
         self.assertEqual(self.pakket["outline.png"], (LANDING / "icoon-omtrek-32.png").read_bytes(), "copilot/outline.png = brand.py icoon-omtrek-32.png")
+        self.assertEqual((REPO / "nordai" / "assets" / "icon.png").read_bytes(), (LANDING / "icoon.png").read_bytes(), "nordai/assets/icon.png = brand.py icoon.png")
 
     def test_agent(self):
         a = self.agent
